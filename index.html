@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đổi link Shopee → Affiliate</title>
+<style>
+  :root { --cam:#ee4d2d; --nen:#f6f6f8; --chu:#222; --mo:#777; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Arial,sans-serif; background:var(--nen); color:var(--chu); }
+  header { background:var(--cam); color:#fff; padding:16px 24px; font-size:20px; font-weight:600; }
+  main { max-width:900px; margin:24px auto; padding:0 16px; }
+  .the { background:#fff; border-radius:10px; padding:18px; box-shadow:0 1px 4px rgba(0,0,0,.08); margin-bottom:18px; }
+  textarea { width:100%; min-height:120px; font-size:15px; padding:10px; border:1px solid #ccc; border-radius:8px; resize:vertical; }
+  input[type=text] { padding:8px 10px; border:1px solid #ccc; border-radius:8px; font-size:14px; width:200px; }
+  button { background:var(--cam); color:#fff; border:0; border-radius:8px; padding:10px 22px; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  button.phu { background:#fff; color:var(--cam); border:1px solid var(--cam); padding:6px 12px; font-size:13px; }
+  .hang { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .mo { color:var(--mo); font-size:13px; }
+  .kq { border:1px solid #eee; border-radius:8px; padding:12px; margin-top:12px; }
+  .kq .link { font-size:16px; font-weight:600; word-break:break-all; color:var(--cam); }
+  .kq .code { font-family:Consolas,monospace; background:#fff3ef; padding:2px 8px; border-radius:6px; }
+  .loi { color:#c00; }
+  .canh { color:#b77400; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td,th { border-bottom:1px solid #eee; padding:6px; text-align:left; word-break:break-all; }
+</style>
+</head>
+<body>
+<header>🛒 Đổi link Shopee → Link Affiliate</header>
+<main>
+  <div class="the">
+    <div>Dán 1 hoặc nhiều link Shopee (mỗi link 1 dòng, link dài hay link s.shopee.vn đều được):</div>
+    <textarea id="o-link" placeholder="https://shopee.vn/...-i.123456.7890123"></textarea>
+    <div class="hang">
+      <label>Sub ID (tùy chọn, để biết link từ đâu): <input type="text" id="o-sub" placeholder="vd: facebook"></label>
+      <button id="nut">Tạo link affiliate</button>
+      <span id="tt" class="mo"></span>
+    </div>
+  </div>
+
+  <div class="the" id="khung-kq" style="display:none">
+    <div class="hang" style="margin-top:0;justify-content:space-between">
+      <b>Kết quả</b>
+      <button class="phu" id="chep-het">Chép tất cả link</button>
+    </div>
+    <div id="kq"></div>
+  </div>
+
+  <div class="the">
+    <div class="hang" style="margin-top:0;justify-content:space-between">
+      <b>Lịch sử (lưu trên máy này)</b>
+      <button class="phu" id="tai-ls">Tải lại</button>
+    </div>
+    <table><thead><tr><th>Mã code</th><th>Link affiliate</th><th>Sub ID</th><th>Sản phẩm (shop/item)</th></tr></thead>
+    <tbody id="ls"></tbody></table>
+  </div>
+  <p class="mo">Dán được cả link ngắn s.shopee.vn. Link tạo ra đã gắn mã affiliate.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let linkMoi = [];
+
+function chep(text, nut) {
+  navigator.clipboard.writeText(text).then(() => {
+    const cu = nut.textContent; nut.textContent = "Đã chép ✓";
+    setTimeout(() => nut.textContent = cu, 1200);
+  });
+}
+
+$("nut").onclick = async () => {
+  const links = $("o-link").value.trim();
+  if (!links) return;
+  $("nut").disabled = true; $("tt").textContent = "Đang lấy link...";
+  try {
+    const r = await fetch("/api/doi-link", {method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify({links, sub_id: $("o-sub").value})});
+    const d = await r.json();
+    hienKetQua(d);
+    localStorage.setItem("sub_id", $("o-sub").value);
+    luuLichSu(d.ket_qua || [], $("o-sub").value);
+    taiLichSu();
+  } catch (e) {
+    $("tt").textContent = "Lỗi: " + e;
+  }
+  $("nut").disabled = false;
+};
+
+function hienKetQua(d) {
+  $("tt").textContent = d.thong_bao || "";
+  $("khung-kq").style.display = "block";
+  linkMoi = [];
+  $("kq").innerHTML = (d.ket_qua || []).map((k, i) => {
+    if (!k.link_aff) return `<div class="kq"><div class="mo">${esc(k.nhap)}</div>
+      <div class="loi">❌ ${esc(k.loi || "Không lấy được link")}</div></div>`;
+    linkMoi.push(k.link_aff);
+    return `<div class="kq">
+      <div class="mo">${esc(k.nhap)}</div>
+      <div class="hang"><span class="link">${esc(k.link_aff)}</span>
+        <button class="phu" data-chep="${esc(k.link_aff)}">Chép link</button></div>
+      <div class="hang">Mã code: <span class="code">${esc(k.ma_code)}</span>
+        <button class="phu" data-chep="${esc(k.ma_code)}">Chép mã</button>
+        ${k.item_id ? `<span class="mo">Shop ${esc(k.shop_id)} · Item ${esc(k.item_id)}</span>` : ""}</div>
+      <div class="mo">Nguồn: ${esc(k.nguon)}</div>
+      ${k.canh_bao ? `<div class="canh">⚠️ ${esc(k.canh_bao)}</div>` : ""}
+    </div>`;
+  }).join("") || `<div class="mo">Không có kết quả.</div>`;
+}
+
+document.addEventListener("click", e => {
+  const v = e.target.dataset && e.target.dataset.chep;
+  if (v) chep(v, e.target);
+});
+$("chep-het").onclick = e => chep(linkMoi.join("\n"), e.target);
+
+function taiLichSu() {
+  const ds = JSON.parse(localStorage.getItem("lich_su") || "[]");
+  $("ls").innerHTML = ds.slice(0, 50).map(k => `<tr>
+    <td><span class="code">${esc(k.ma_code)}</span></td>
+    <td><a href="${esc(k.link_aff)}" target="_blank" rel="noopener">${esc(k.link_aff)}</a></td>
+    <td>${esc(k.sub_id)}</td><td>${esc(k.shop_id)}/${esc(k.item_id)}</td></tr>`).join("");
+}
+function luuLichSu(kq, sub) {
+  const ds = JSON.parse(localStorage.getItem("lich_su") || "[]");
+  const moi = kq.filter(k => k.link_aff).map(k => ({ma_code:k.ma_code, link_aff:k.link_aff, sub_id:sub, shop_id:k.shop_id, item_id:k.item_id}));
+  localStorage.setItem("lich_su", JSON.stringify([...moi, ...ds].slice(0, 200)));
+}
+$("tai-ls").textContent = "Xóa lịch sử";
+$("tai-ls").onclick = () => { if (confirm("Xóa lịch sử trên máy này?")) { localStorage.removeItem("lich_su"); taiLichSu(); } };
+$("o-sub").value = localStorage.getItem("sub_id") || "";
+taiLichSu();
+</script>
+</body>
+</html>
