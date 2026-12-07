@@ -95,10 +95,14 @@ function taoLink(dong, aff, sub) {
 }
 
 function chep(text, nut) {
-  navigator.clipboard.writeText(text).then(() => {
-    const cu = nut.textContent; nut.textContent = "Đã chép ✓";
-    setTimeout(() => nut.textContent = cu, 1200);
-  });
+  const xong = () => { const cu = nut.textContent; nut.textContent = "Đã chép ✓"; setTimeout(() => nut.textContent = cu, 1200); };
+  const duPhong = () => {   // trang http: dùng cách chép cũ
+    const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t);
+    t.select(); try { document.execCommand("copy"); xong(); } catch (e) { prompt("Chép link:", text); }
+    t.remove();
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(xong, duPhong);
+  else duPhong();
 }
 
 $("nut").onclick = () => {
