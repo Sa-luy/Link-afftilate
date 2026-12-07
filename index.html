@@ -55,7 +55,7 @@
       <b>Lịch sử (lưu trên máy này)</b>
       <button class="phu" id="xoa-ls">Xóa lịch sử</button>
     </div>
-    <table><thead><tr><th>Mã code</th><th>Link affiliate</th><th>Sub ID</th></tr></thead>
+    <table><thead><tr><th>Mã sản phẩm</th><th>Link affiliate</th><th>Sub ID</th></tr></thead>
     <tbody id="ls"></tbody></table>
   </div>
   <p class="mo">Link ngắn s.shopee.vn: mở link đó trên trình duyệt, chép link dài trên thanh địa chỉ rồi dán vào đây.</p>
@@ -117,8 +117,8 @@ $("nut").onclick = () => {
       <div class="mo">${esc(k.nhap)}</div>
       <div class="hang"><span class="link">${esc(k.link_aff)}</span>
         <button class="phu" data-chep="${esc(k.link_aff)}">Chép link</button></div>
-      <div class="hang">Mã code: <span class="code">${esc(k.ma_code)}</span>
-        <button class="phu" data-chep="${esc(k.ma_code)}">Chép mã</button></div>
+      <div class="hang">Mã sản phẩm: <span class="code">${esc(k.ma_code)}</span>
+        <button class="phu" data-chep="${esc(k.ma_code)}">Chép mã SP</button></div>
     </div>` : `<div class="kq"><div class="mo">${esc(k.nhap)}</div><div class="loi">❌ ${esc(k.loi)}</div></div>`
   ).join("") || `<div class="loi">Không thấy link Shopee nào.</div>`;
   const ls = JSON.parse(localStorage.getItem("lich_su") || "[]");
